@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz AI Generativa – Delos Power</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --blue:#0867af;
+  --blue-dk:#065a96;
+  --blue-lt:#e8f4fd;
+  --white:#fff;
+  --g50:#f8fafc;
+  --g100:#f1f5f9;
+  --g200:#e2e8f0;
+  --g400:#94a3b8;
+  --g600:#475569;
+  --g800:#1e293b;
+  --green:#10b981;
+  --red:#ef4444
+}
+body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Arial,sans-serif;background:var(--g50);min-height:100vh;color:var(--g800)}
+
+/* HEADER */
+.hdr{
+  background:var(--blue);
+  padding:0 36px;
+  height:66px;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 2px 18px rgba(8,103,175,.35);
+  position:sticky;top:0;z-index:100
+}
+.hdr-tag{color:rgba(255,255,255,.85);font-size:13px;font-weight:500;letter-spacing:.3px;white-space:nowrap}
+
+/* SCREENS */
+.screen{display:none}
+.screen.active{display:block;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+.wrap{max-width:760px;margin:0 auto;padding:36px 16px 64px}
+
+/* CARD */
+.card{background:var(--white);border-radius:20px;box-shadow:0 4px 28px rgba(0,0,0,.07)}
+.card-body{padding:44px}
+
+/* WELCOME */
+.badge{
+  display:inline-block;background:var(--blue-lt);color:var(--blue);
+  padding:6px 18px;border-radius:100px;font-size:11.5px;font-weight:700;
+  letter-spacing:1.1px;text-transform:uppercase;margin-bottom:20px
+}
+.w-title{font-size:33px;font-weight:800;line-height:1.2;margin-bottom:12px}
+.w-title span{color:var(--blue)}
+.w-desc{font-size:15px;color:var(--g600);line-height:1.7;margin-bottom:32px;max-width:520px;margin-left:auto;margin-right:auto}
+
+.stats-row{display:flex;gap:14px;justify-content:center;margin-bottom:34px}
+.stat-box{flex:1;max-width:130px;background:var(--g50);border:1.5px solid var(--g200);border-radius:14px;padding:18px 10px;text-align:center}
+.stat-n{font-size:28px;font-weight:800;color:var(--blue)}
+.stat-l{font-size:11.5px;color:var(--g600);margin-top:4px}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px;max-width:500px;margin-left:auto;margin-right:auto}
+.finp{
+  width:100%;padding:13px 16px;
+  border:2px solid var(--g200);border-radius:11px;
+  font-size:14px;font-family:inherit;color:var(--g800);
+  background:var(--g50);outline:none;
+  transition:border-color .2s,background .2s
+}
+.finp:focus{border-color:var(--blue);background:var(--white)}
+.finp::placeholder{color:var(--g400)}
+
+/* BUTTONS */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:14px 34px;border-radius:12px;
+  font-size:15px;font-weight:700;cursor:pointer;
+  border:none;font-family:inherit;transition:all .18s
+}
+.btn-p{background:var(--blue);color:#fff;box-shadow:0 4px 16px rgba(8,103,175,.3)}
+.btn-p:hover{background:var(--blue-dk);transform:translateY(-2px);box-shadow:0 8px 24px rgba(8,103,175,.4)}
+.btn-o{background:var(--white);color:var(--blue);border:2px solid var(--blue)}
+.btn-o:hover{background:var(--blue-lt)}
+.btn-sm{padding:11px 24px;font-size:14px}
+
+/* QUIZ META */
+.q-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.q-counter{font-size:14px;color:var(--g600);font-weight:500}
+.q-counter strong{color:var(--blue);font-size:20px}
+.timer-pill{background:var(--blue-lt);color:var(--blue);padding:7px 16px;border-radius:100px;font-size:14px;font-weight:600}
+
+.prog-track{height:5px;background:var(--g200);border-radius:100px;margin-bottom:26px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--blue),#3b9fd8);border-radius:100px;transition:width .5s ease}
+
+/* QUESTION CARD */
+.q-num{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;background:var(--blue);color:#fff;
+  border-radius:50%;font-size:13px;font-weight:700;margin-bottom:14px
+}
+.q-text{font-size:19px;font-weight:600;line-height:1.55;margin-bottom:26px;color:var(--g800)}
+.opts{display:grid;gap:10px}
+.opt{
+  display:flex;align-items:center;gap:14px;
+  padding:15px 18px;background:var(--g50);
+  border:2px solid var(--g200);border-radius:12px;
+  cursor:pointer;font-size:14.5px;color:var(--g800);
+  text-align:left;font-family:inherit;transition:all .18s
+}
+.opt:hover:not(:disabled){border-color:var(--blue);background:var(--blue-lt);color:var(--blue)}
+.opt:hover:not(:disabled) .opt-l{background:var(--blue);color:#fff}
+.opt-l{
+  flex-shrink:0;width:28px;height:28px;border-radius:50%;
+  background:var(--g200);display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;transition:all .18s
+}
+.opt.correct{border-color:var(--green);background:#ecfdf5;color:#065f46}
+.opt.correct .opt-l{background:var(--green);color:#fff}
+.opt.wrong{border-color:var(--red);background:#fef2f2;color:#7f1d1d}
+.opt.wrong .opt-l{background:var(--red);color:#fff}
+.opt:disabled{cursor:default}
+
+.feedback{margin-top:16px;padding:13px 16px;border-radius:10px;font-size:14px;line-height:1.55;display:none}
+.feedback.show{display:block;animation:fadeUp .3s ease}
+.feedback.correct{background:#ecfdf5;color:#065f46;border-left:4px solid var(--green)}
+.feedback.wrong{background:#fef2f2;color:#7f1d1d;border-left:4px solid var(--red)}
+
+.next-wrap{text-align:right;margin-top:20px}
+
+/* RESULTS */
+.score-wrap{position:relative;width:156px;height:156px;margin:0 auto 28px}
+.score-wrap svg{position:absolute;top:0;left:0;transform:rotate(-90deg)}
+.score-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score-n{font-size:46px;font-weight:800;color:var(--blue);line-height:1}
+.score-d{font-size:15px;color:var(--g600)}
+
+.lv-tag{display:inline-block;padding:7px 22px;border-radius:100px;font-size:15px;font-weight:700;margin-bottom:14px}
+.lv-1{background:#fef3c7;color:#92400e}
+.lv-2{background:#dbeafe;color:#1e40af}
+.lv-3{background:#d1fae5;color:#065f46}
+.lv-4{background:var(--blue-lt);color:var(--blue);border:1.5px solid #b3d9f2}
+
+.res-title{font-size:26px;font-weight:800;margin-bottom:8px}
+.res-sub{font-size:15px;color:var(--g600);margin-bottom:30px;line-height:1.6;max-width:500px;margin-left:auto;margin-right:auto}
+
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:30px}
+.s3{background:var(--g50);border:1.5px solid var(--g200);border-radius:12px;padding:18px 10px;text-align:center}
+.s3-v{font-size:22px;font-weight:800;margin-bottom:4px}
+.s3-l{font-size:12px;color:var(--g600)}
+
+.res-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+.email-note{
+  margin-top:20px;padding:13px 18px;border-radius:11px;
+  font-size:13.5px;text-align:center;line-height:1.55
+}
+.email-note.info{background:var(--blue-lt);color:var(--blue)}
+.email-note.ok{background:#ecfdf5;color:#065f46}
+
+/* REVIEW */
+.rev-card{margin-top:20px}
+.rev-title{font-size:18px;font-weight:700;padding:26px 36px 18px;border-bottom:1.5px solid var(--g200)}
+.rev-item{padding:18px 36px;border-bottom:1.5px solid var(--g100)}
+.rev-item:last-child{border-bottom:none}
+.rev-q{font-size:14px;font-weight:600;margin-bottom:8px;color:var(--g800)}
+.rev-a{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45}
+.rev-hint{font-size:12px;color:var(--blue);margin-top:5px;padding-left:20px}
+
+/* RESPONSIVE */
+@media(max-width:580px){
+  .hdr{padding:0 16px}.hdr-tag{font-size:11px}
+  .card-body{padding:26px 18px}
+  .w-title{font-size:25px}
+  .form-row{grid-template-columns:1fr}
+  .stats3{grid-template-columns:repeat(2,1fr)}
+  .q-text{font-size:16px}
+  .res-actions{flex-direction:column;align-items:center}
+  .rev-title,.rev-item{padding-left:18px;padding-right:18px}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header class="hdr">
+  <!-- Logo bianco inline SVG (sfondo trasparente su header blu) -->
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="275 445 450 115" style="height:38px;width:auto" aria-label="Delos Power">
+    <g><g>
+      <path fill="#FFF" d="M296.946,521.63v-43.061h16.667c11.673,0,19.974,7.977,19.974,21.077c0,13.099-7.458,21.984-18.612,21.984H296.946z M313.158,514.302c7.847,0,11.219-4.929,11.219-14.656c0-9.728-3.372-13.619-11.997-13.619h-6.68v28.274H313.158z"/>
+      <path fill="#FFF" d="M344.223,507.882c0.259,4.799,2.983,7.911,7.133,7.911c2.724,0,5.123-1.361,5.707-3.566h8.69c-1.946,6.55-7.199,10.246-14.008,10.246c-10.635,0-15.953-5.836-15.953-17.38c0-9.857,5.642-16.212,15.435-16.212c9.792,0,14.98,6.355,14.98,19.001H344.223z M357.517,502.564c-0.129-4.734-3.242-7.004-6.55-7.004c-3.372,0-6.161,2.594-6.485,7.004H357.517z"/>
+      <path fill="#FFF" d="M369.127,521.63v-43.579h8.431v43.579H369.127z"/>
+      <path fill="#FFF" d="M380.411,505.677c0-10.117,6.291-16.796,16.407-16.796c9.987,0,16.212,6.615,16.212,16.796c0,10.116-6.291,16.796-16.212,16.796C386.507,522.473,380.411,515.599,380.411,505.677z M404.535,505.677c0-6.485-2.594-9.663-7.717-9.663s-7.717,3.178-7.717,9.663c0,6.485,2.594,9.728,7.717,9.728S404.535,512.162,404.535,505.677z"/>
+      <path fill="#FFF" d="M435.275,499.386c-0.454-3.113-2.14-4.215-5.966-4.215c-3.178,0-4.994,0.778-4.994,2.659c0,1.88,1.751,2.659,5.188,3.632c3.632,1.037,7.069,1.751,9.533,2.724c3.372,1.361,5.253,3.566,5.253,7.717c0,6.615-4.864,10.57-13.943,10.57c-9.792,0-15.24-4.604-15.37-11.089h8.69c0,2.983,2.529,4.733,6.615,4.733c2.983,0,5.642-0.907,5.642-3.307c0-2.27-2.399-2.983-5.123-3.632c-5.383-1.297-8.366-2.205-10.636-3.632c-2.983-1.881-4.021-4.345-4.021-7.198c0-5.382,3.696-9.468,13.424-9.468c9.209,0,13.359,3.631,13.813,10.505H435.275z"/>
+      <path fill="#FFF" d="M481.514,489.87c0,7.831-6.096,13.683-14.25,13.683h-13.165v18.077h-2.124v-45.395h15.289C475.353,476.235,481.514,482.071,481.514,489.87z M479.357,489.87c0-6.599-5.188-11.56-12.175-11.56h-13.083v23.167h13.083C474.169,501.478,479.357,496.517,479.357,489.87z"/>
+      <path fill="#FFF" d="M486.721,504.12c0-10.473,7.831-18.19,18.223-18.19c10.44,0,18.223,7.782,18.223,18.19c0,10.409-7.782,18.19-18.223,18.19C494.551,522.311,486.721,514.529,486.721,504.12z M521.059,504.12c0-9.257-6.857-16.164-16.115-16.164c-9.257,0-16.115,6.858-16.115,16.164c0,9.258,6.907,16.164,16.115,16.164C514.201,520.284,521.059,513.378,521.059,504.12z"/>
+      <path fill="#FFF" d="M579.637,486.611l-12.402,35.019h-1.605l-11.938-29.862l-11.845,29.862h-1.605l-12.046-35.019h2.188l10.761,31.38l12.083-30.246h0.924l12.209,30.319l11.138-31.454H579.637z"/>
+      <path fill="#FFF" d="M619.246,504.753h-32.689c0.315,8.959,6.838,15.515,15.504,15.515c6.177,0,11.105-3.21,13.91-8.625h2.205c-3.308,6.923-8.949,10.668-16.115,10.668c-9.986,0-17.558-7.847-17.558-18.238c0-10.295,7.571-18.142,17.558-18.142c10.068,0,17.218,7.847,17.218,17.947C619.278,504.153,619.262,504.478,619.246,504.753z M602.062,487.924c-8.47,0-14.893,6.248-15.473,14.867h30.646C616.7,493.925,610.289,487.924,602.062,487.924z"/>
+      <path fill="#FFF" d="M646.112,486.514v1.994h-3.146c-7.312,0-12.208,5.658-12.208,13.408v19.714h-2.075v-35.019h1.638l0.338,7.933c2.179-4.915,6.523-8.03,12.438-8.03H646.112z"/>
+    </g><g>
+      <path fill="#FFF" d="M588.151,553.944c10.019-2.277,19.782-7.267,23.721-10.85h1.883C608.837,547.146,601.319,551.773,588.151,553.944z"/>
+      <path fill="#FFF" d="M599.927,553.69c19.818-6.075,36.311-24.3,42.528-32.4h3.473C641.731,527.365,621.988,550.22,599.927,553.69z"/>
+      <path fill="#FFF" d="M613.76,551.098c30.808-9.979,48.021-44.113,52.648-54.67h3.184C666.19,506.696,648.833,540.974,613.76,551.098z"/>
+      <path fill="#FFF" d="M625.038,549.362c13.018-4.196,34.569-26.612,35.87-30.083h4.051C656.571,529.548,644.709,544.012,625.038,549.362z"/>
+      <path fill="#FFF" d="M638.708,547.77c7.088-3.758,35.528-21.292,48.168-67.108h3.471C688.173,492.871,675.593,530.705,638.708,547.77z"/>
+      <path fill="#FFF" d="M651.776,545.963c36.396-22.764,46.573-73.833,51.13-97.046h4.122C703.773,468.224,695.143,521.152,651.776,545.963z"/>
+    </g></g>
+  </svg>
+  <span class="hdr-tag">Assessment · AI Generativa</span>
+</header>
+
+<div class="wrap">
+
+  <!-- ═══ SCHERMATA BENVENUTO ═══ -->
+  <div id="s-welcome" class="screen active">
+    <div class="card">
+      <div class="card-body" style="text-align:center">
+        <!-- Logo blu inline SVG (su sfondo bianco) -->
+        <div style="margin-bottom:28px">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="275 445 450 115" style="height:52px;width:auto;display:block;margin:0 auto" aria-label="Delos Power">
+            <g>
+              <path fill="#0367AF" d="M289.039,522.035v-44.622h17.271c12.096,0,20.698,8.266,20.698,21.841s-7.729,22.781-19.287,22.781H289.039z M305.838,514.44c8.132,0,11.626-5.107,11.626-15.186c0-10.081-3.494-14.113-12.433-14.113h-6.92v29.299H305.838z"/>
+              <path fill="#0367AF" d="M338.031,507.788c0.269,4.973,3.092,8.198,7.393,8.198c2.822,0,5.309-1.411,5.913-3.695h9.005c-2.015,6.787-7.459,10.617-14.516,10.617c-11.021,0-16.531-6.048-16.531-18.01c0-10.214,5.846-16.8,15.995-16.8c10.147,0,15.522,6.586,15.522,19.69H338.031z M351.808,502.278c-0.134-4.906-3.361-7.258-6.788-7.258c-3.495,0-6.384,2.689-6.721,7.258H351.808z"/>
+              <path fill="#0367AF" d="M363.84,522.035v-45.158h8.736v45.158H363.84z"/>
+              <path fill="#0367AF" d="M375.532,505.504c0-10.484,6.519-17.406,17.002-17.406c10.348,0,16.8,6.855,16.8,17.406c0,10.482-6.519,17.404-16.8,17.404C381.85,522.908,375.532,515.785,375.532,505.504z M400.53,505.504c0-6.721-2.688-10.013-7.996-10.013c-5.309,0-7.998,3.292-7.998,10.013c0,6.72,2.689,10.079,7.998,10.079C397.843,515.583,400.53,512.224,400.53,505.504z"/>
+              <path fill="#0367AF" d="M432.386,498.985c-0.47-3.226-2.217-4.369-6.183-4.369c-3.292,0-5.174,0.807-5.174,2.755s1.814,2.755,5.376,3.763c3.763,1.076,7.325,1.814,9.878,2.823c3.494,1.411,5.443,3.695,5.443,7.996c0,6.855-5.04,10.954-14.448,10.954c-10.147,0-15.792-4.771-15.927-11.491h9.005c0,3.092,2.621,4.906,6.855,4.906c3.091,0,5.846-0.941,5.846-3.428c0-2.353-2.486-3.091-5.309-3.763c-5.579-1.345-8.669-2.285-11.021-3.764c-3.091-1.948-4.167-4.503-4.167-7.459c0-5.577,3.831-9.812,13.91-9.812c9.543,0,13.844,3.764,14.315,10.887H432.386z"/>
+              <path fill="#0367AF" d="M480.304,489.123c0,8.115-6.317,14.179-14.768,14.179h-13.643v18.733h-2.2v-47.041h15.843C473.919,474.995,480.304,481.043,480.304,489.123z M478.068,489.123c0-6.838-5.376-11.979-12.616-11.979h-13.559v24.008h13.559C472.692,501.152,478.068,496.012,478.068,489.123z"/>
+              <path fill="#0367AF" d="M485.7,503.891c0-10.853,8.114-18.85,18.883-18.85c10.819,0,18.884,8.064,18.884,18.85s-8.064,18.85-18.884,18.85C493.814,522.74,485.7,514.677,485.7,503.891z M521.281,503.891c0-9.592-7.104-16.75-16.698-16.75s-16.699,7.107-16.699,16.75c0,9.593,7.156,16.749,16.699,16.749C514.177,520.64,521.281,513.483,521.281,503.891z"/>
+              <path fill="#0367AF" d="M581.983,485.746l-12.853,36.289h-1.662l-12.371-30.945l-12.274,30.945h-1.663l-12.484-36.289h2.27l11.15,32.519l12.521-31.342h0.957l12.652,31.417l11.539-32.594H581.983z"/>
+              <path fill="#0367AF" d="M623.033,504.545h-33.874c0.325,9.284,7.085,16.079,16.063,16.079c6.401,0,11.51-3.326,14.416-8.938h2.284c-3.427,7.175-9.272,11.055-16.7,11.055c-10.348,0-18.192-8.132-18.192-18.9c0-10.667,7.845-18.799,18.192-18.799c10.435,0,17.842,8.132,17.842,18.598C623.064,503.924,623.048,504.261,623.033,504.545z M605.226,487.108c-8.777,0-15.433,6.474-16.034,15.405h31.757c-0.555-9.188-7.198-15.405-15.726-15.405H605.226z"/>
+              <path fill="#0367AF" d="M650.873,485.646v2.065h-3.259c-7.578,0-12.649,5.864-12.649,13.895v20.429h-2.151v-36.289h1.697l0.351,8.222c2.257-5.094,6.759-8.321,12.886-8.321H650.873z"/>
+            </g>
+            <g>
+              <path fill="#0367AF" d="M590.812,555.52c10.381-2.36,20.499-7.53,24.582-11.24h1.951C612.247,548.475,604.455,553.271,590.812,555.52z"/>
+              <path fill="#0367AF" d="M603.015,555.256c20.536-6.293,37.629-25.181,44.071-33.575h3.598C646.336,527.977,625.877,551.659,603.015,555.256z"/>
+              <path fill="#0367AF" d="M617.347,552.572c31.928-10.341,49.768-45.717,54.561-56.657h3.299C671.683,506.557,653.694,542.081,617.347,552.572z"/>
+              <path fill="#0367AF" d="M629.037,550.774c13.49-4.35,35.822-27.581,37.172-31.178h4.198C661.712,530.238,649.422,545.227,629.037,550.774z"/>
+              <path fill="#0367AF" d="M643.203,549.124c7.344-3.897,36.817-22.068,49.914-69.543h3.597C694.462,492.23,681.426,531.437,643.203,549.124z"/>
+              <path fill="#0367AF" d="M656.744,547.251c37.718-23.589,48.264-76.514,52.986-100.57H714C710.628,466.689,701.686,521.54,656.744,547.251z"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="badge">Assessment 2026</div>
+        <h1 class="w-title">Quiz <span>AI Generativa</span></h1>
+        <p class="w-desc">Valuta la tua comprensione dell'Intelligenza Artificiale Generativa attraverso 15 domande su concetti, strumenti, rischi e applicazioni pratiche.</p>
+
+        <div class="stats-row">
+          <div class="stat-box"><div class="stat-n">15</div><div class="stat-l">Domande</div></div>
+          <div class="stat-box"><div class="stat-n">~10</div><div class="stat-l">Minuti</div></div>
+          <div class="stat-box"><div class="stat-n">4</div><div class="stat-l">Livelli</div></div>
+        </div>
+
+        <div class="form-row">
+          <input class="finp" id="inp-name" type="text" placeholder="Nome e cognome *" autocomplete="off">
+          <input class="finp" id="inp-dept" type="text" placeholder="Reparto / Ruolo" autocomplete="off">
+        </div>
+
+        <button class="btn btn-p" onclick="startQuiz()">Inizia il Quiz &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ SCHERMATA QUIZ ═══ -->
+  <div id="s-quiz" class="screen">
+    <div class="q-meta">
+      <div class="q-counter">Domanda <strong id="qn">1</strong> di 15</div>
+      <div class="timer-pill">&#9201; <span id="timer">0:00</span></div>
+    </div>
+    <div class="prog-track">
+      <div class="prog-fill" id="prog" style="width:6.67%"></div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <div class="q-num" id="q-badge">1</div>
+        <div class="q-text" id="q-text"></div>
+        <div class="opts" id="opts"></div>
+        <div class="feedback" id="feedback"></div>
+      </div>
+    </div>
+    <div class="next-wrap">
+      <button class="btn btn-p" id="btn-next" onclick="nextQ()" style="display:none">Prossima &rarr;</button>
+      <button class="btn btn-p" id="btn-finish" onclick="showResults()" style="display:none">Vedi risultati &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ═══ SCHERMATA RISULTATI ═══ -->
+  <div id="s-results" class="screen">
+    <div class="card">
+      <div class="card-body" style="text-align:center">
+
+        <div class="score-wrap">
+          <svg width="156" height="156" viewBox="0 0 156 156">
+            <circle cx="78" cy="78" r="68" fill="none" stroke="#e2e8f0" stroke-width="10"/>
+            <circle id="arc" cx="78" cy="78" r="68" fill="none" stroke="#0867af" stroke-width="10"
+              stroke-linecap="round"
+              stroke-dasharray="427.26"
+              stroke-dashoffset="427.26"
+              style="transition:stroke-dashoffset 1.2s ease"/>
+          </svg>
+          <div class="score-inner">
+            <div class="score-n" id="score-n">0</div>
+            <div class="score-d">/ 15</div>
+          </div>
+        </div>
+
+        <div class="lv-tag" id="lv-tag"></div>
+        <h2 class="res-title" id="res-title"></h2>
+        <p class="res-sub" id="res-sub"></p>
+
+        <div class="stats3">
+          <div class="s3"><div class="s3-v" id="st-ok" style="color:var(--green)"></div><div class="s3-l">Corrette</div></div>
+          <div class="s3"><div class="s3-v" id="st-ko" style="color:var(--red)"></div><div class="s3-l">Errate</div></div>
+          <div class="s3"><div class="s3-v" id="st-time" style="color:var(--blue)"></div><div class="s3-l">Tempo</div></div>
+        </div>
+
+        <div id="email-note" class="email-note info" style="display:none"></div>
+
+        <div class="res-actions" style="margin-top:24px">
+          <button class="btn btn-o" onclick="restart()">&#8635; Riprova</button>
+          <button class="btn btn-p" onclick="toggleReview()">Rivedi risposte</button>
+          <button class="btn btn-o btn-sm" id="btn-email" onclick="sendEmail()" style="display:none">&#9993; Invia risultati</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="review-section" style="display:none">
+      <div class="card rev-card">
+        <div class="rev-title">Revisione delle risposte</div>
+        <div id="rev-content"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+// ─── DOMANDE ───────────────────────────────────────────────────────────────
+const QS = [
+  {
+    q:"Cosa si intende per Intelligenza Artificiale Generativa?",
+    opts:["Un sistema AI che classifica e analizza dati esistenti","Un sistema AI capace di creare nuovi contenuti come testo, immagini o audio","Un programma che ottimizza algoritmi di ricerca su internet","Un sistema di sicurezza informatica basato su machine learning"],
+    ok:1,
+    why:"L'AI Generativa crea nuovi contenuti (testo, immagini, audio, video) apprendendo pattern dai dati di addestramento, a differenza dei sistemi discriminativi che si limitano a classificare."
+  },
+  {
+    q:"Quale dei seguenti è un esempio di Large Language Model (LLM)?",
+    opts:["AlphaGo","DALL-E","GPT-4","TensorFlow"],
+    ok:2,
+    why:"GPT-4 di OpenAI è uno dei più noti LLM. DALL-E genera immagini, AlphaGo gioca a Go, TensorFlow è un framework ML open-source."
+  },
+  {
+    q:"Cosa significa il termine \"prompt\" nel contesto dell'AI generativa?",
+    opts:["Una tecnica avanzata di addestramento del modello","L'input testuale (istruzione o domanda) fornito al modello per ottenere una risposta","Il database di dati utilizzato nella fase di training","Il processo di valutazione dell'accuratezza del modello"],
+    ok:1,
+    why:"Il prompt è l'input che l'utente fornisce al modello — una domanda, un'istruzione o un contesto — per guidarne la risposta generata."
+  },
+  {
+    q:"Quale azienda ha sviluppato e rilasciato ChatGPT?",
+    opts:["Google DeepMind","Microsoft Research","OpenAI","Meta AI"],
+    ok:2,
+    why:"ChatGPT è stato sviluppato da OpenAI, fondata nel 2015. Microsoft è partner e investitore, ma non il creatore."
+  },
+  {
+    q:"Cosa si intende per \"allucinazione\" in un modello AI generativo?",
+    opts:["La capacità del modello di generare immagini iperrealiste","Quando il modello produce informazioni false o inventate presentandole con sicurezza come vere","Un errore di sistema che causa il blocco del modello","La velocità di generazione delle risposte del modello"],
+    ok:1,
+    why:"L'allucinazione è una criticità dei LLM: il modello genera contenuti plausibili ma inesatti o inventati, senza segnalarne l'inaffidabilità."
+  },
+  {
+    q:"Quale architettura è alla base dei moderni LLM come GPT, Claude e Gemini?",
+    opts:["Reti neurali ricorrenti (RNN)","Support Vector Machine (SVM)","Transformer","Convolutional Neural Network (CNN)"],
+    ok:2,
+    why:"L'architettura Transformer, introdotta nel paper \"Attention Is All You Need\" (2017), è la base di tutti i moderni LLM grazie al meccanismo di self-attention."
+  },
+  {
+    q:"Cosa significa RAG (Retrieval-Augmented Generation)?",
+    opts:["Un metodo per ridurre i costi computazionali dell'AI","Una tecnica che arricchisce le risposte AI recuperando dati aggiornati da fonti esterne","Un algoritmo specializzato per la generazione di immagini","Un protocollo di sicurezza per proteggere i modelli AI"],
+    ok:1,
+    why:"RAG permette ai modelli AI di accedere a basi di conoscenza esterne durante la generazione, riducendo le allucinazioni e fornendo informazioni aggiornate."
+  },
+  {
+    q:"Quale dei seguenti è un modello AI generativa specializzato nella creazione di immagini?",
+    opts:["BERT","Whisper","Stable Diffusion","T5"],
+    ok:2,
+    why:"Stable Diffusion (Stability AI), DALL-E (OpenAI) e Midjourney sono modelli text-to-image. BERT e T5 elaborano testo, Whisper trascrive audio."
+  },
+  {
+    q:"Cosa si intende per \"fine-tuning\" di un modello AI?",
+    opts:["Ridurre le dimensioni del modello per renderlo più veloce","Addestrare ulteriormente un modello pre-esistente su dati specifici di dominio","Eliminare automaticamente i bias presenti nel modello originale","Convertire il modello in un formato compatibile con diversi dispositivi"],
+    ok:1,
+    why:"Il fine-tuning adatta un foundation model a un compito specifico usando dati di dominio, mantenendo le conoscenze generali già acquisite."
+  },
+  {
+    q:"Cosa rappresenta un \"token\" nell'elaborazione dei modelli linguistici?",
+    opts:["Un'unità di misura della velocità computazionale del modello","Una parola o parte di parola che il modello elabora come unità minima","Un codice di accesso per utilizzare le API del modello","Un certificato di autenticità che garantisce l'affidabilità del modello"],
+    ok:1,
+    why:"Un token è l'unità base di elaborazione degli LLM — può corrispondere a una parola, parte di parola o punteggiatura. GPT-4 gestisce fino a 128k token di contesto."
+  },
+  {
+    q:"Qual è un rischio significativo legato all'uso aziendale non presidiato dell'AI generativa?",
+    opts:["Eccessiva accuratezza nelle previsioni finanziarie","Fuga di dati confidenziali inseriti nei prompt verso servizi cloud di terze parti","Riduzione eccessiva dei costi operativi aziendali","Troppo miglioramento dell'efficienza dei processi interni"],
+    ok:1,
+    why:"Dati sensibili inseriti in servizi come ChatGPT free potrebbero essere usati per addestrare modelli o accessibili a terzi, violando normative come il GDPR."
+  },
+  {
+    q:"Cosa si intende per \"prompt engineering\"?",
+    opts:["La progettazione dell'hardware dedicato ai sistemi AI","La disciplina di formulare istruzioni efficaci per ottenere risposte ottimali dall'AI","Il processo di programmazione del codice sorgente di un LLM","Una metodologia di testing e validazione per sistemi AI enterprise"],
+    ok:1,
+    why:"Il prompt engineering è la competenza di scrivere input chiari, strutturati e contestualizzati per massimizzare qualità e pertinenza delle risposte del modello."
+  },
+  {
+    q:"Qual è la differenza principale tra AI discriminativa e AI generativa?",
+    opts:["L'AI discriminativa è sempre più costosa da addestrare","L'AI generativa classifica i dati, quella discriminativa crea nuovi contenuti","L'AI discriminativa classifica e predice; quella generativa crea nuovi contenuti","Non esiste una differenza sostanziale tra le due tipologie"],
+    ok:2,
+    why:"L'AI discriminativa impara a distinguere classi di dati esistenti. L'AI generativa impara la distribuzione dei dati per generarne di nuovi e originali."
+  },
+  {
+    q:"Quale dei seguenti rappresenta un caso d'uso aziendale concreto dell'AI generativa?",
+    opts:["Eseguire calcoli matematici ad alta precisione","Archiviare documenti aziendali in modo sicuro nel cloud","Generare automaticamente bozze di report, email e documentazione tecnica","Gestire le infrastrutture di rete e la connettività aziendale"],
+    ok:2,
+    why:"L'AI generativa eccelle nella produzione di contenuti: bozze, riassunti, traduzioni, codice, presentazioni — liberando tempo per attività ad alto valore aggiunto."
+  },
+  {
+    q:"Cosa significa \"multimodale\" riferito a un modello AI?",
+    opts:["Un modello che può essere eseguito su più dispositivi contemporaneamente","Un modello capace di elaborare e generare diversi tipi di dati (testo, immagini, audio, video)","Un modello addestrato su dataset in più lingue diverse","Un modello con architettura che supera il miliardo di parametri"],
+    ok:1,
+    why:"I modelli multimodali come GPT-4o, Gemini e Claude possono elaborare input e generare output in più formati: testo, immagini, audio e video."
+  }
+];
+
+// ─── STATO ─────────────────────────────────────────────────────────────────
+let cur=0, score=0, answers=[], t0=null, timerID=null, answered=false;
+let mailBody="", mailSubject="";
+
+// ─── AVVIO ─────────────────────────────────────────────────────────────────
+function startQuiz(){
+  const name=document.getElementById('inp-name').value.trim();
+  if(!name){document.getElementById('inp-name').focus();document.getElementById('inp-name').style.borderColor='var(--red)';return}
+  cur=0;score=0;answers=[];answered=false;
+  t0=Date.now();
+  startTimer();
+  show('s-quiz');
+  renderQ();
+}
+
+function startTimer(){
+  clearInterval(timerID);
+  timerID=setInterval(()=>{
+    const s=Math.floor((Date.now()-t0)/1000);
+    document.getElementById('timer').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+  },1000);
+}
+
+// ─── RENDER DOMANDA ─────────────────────────────────────────────────────────
+function renderQ(){
+  answered=false;
+  const q=QS[cur];
+  document.getElementById('qn').textContent=cur+1;
+  document.getElementById('q-badge').textContent=cur+1;
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('prog').style.width=`${((cur+1)/15)*100}%`;
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('btn-next').style.display='none';
+  document.getElementById('btn-finish').style.display='none';
+  const L=['A','B','C','D'];
+  const container=document.getElementById('opts');
+  container.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt';
+    b.innerHTML=`<span class="opt-l">${L[i]}</span>${o}`;
+    b.onclick=()=>pick(i,b);
+    container.appendChild(b);
+  });
+}
+
+// ─── SELEZIONE RISPOSTA ─────────────────────────────────────────────────────
+function pick(idx,btn){
+  if(answered)return;
+  answered=true;
+  const q=QS[cur];
+  const isOk=idx===q.ok;
+  if(isOk)score++;
+  answers.push({qi:cur,sel:idx,ok:q.ok,isOk});
+  document.querySelectorAll('.opt').forEach((b,i)=>{
+    b.disabled=true;
+    if(i===q.ok)b.classList.add('correct');
+    else if(i===idx&&!isOk)b.classList.add('wrong');
+  });
+  const fb=document.getElementById('feedback');
+  fb.textContent=(isOk?'✓ Corretto! ':'✗ Sbagliato. ')+q.why;
+  fb.className=`feedback show ${isOk?'correct':'wrong'}`;
+  if(cur<14)document.getElementById('btn-next').style.display='inline-flex';
+  else document.getElementById('btn-finish').style.display='inline-flex';
+}
+
+function nextQ(){cur++;renderQ()}
+
+// ─── RISULTATI ──────────────────────────────────────────────────────────────
+function showResults(){
+  clearInterval(timerID);
+  const totalSec=Math.floor((Date.now()-t0)/1000);
+  const m=Math.floor(totalSec/60), s=totalSec%60;
+  const timeStr=`${m}m ${s}s`;
+  const pct=Math.round(score/15*100);
+
+  show('s-results');
+
+  // Anima cerchio
+  setTimeout(()=>{
+    document.getElementById('score-n').textContent=score;
+    const circ=2*Math.PI*68;
+    document.getElementById('arc').style.strokeDashoffset=circ*(1-score/15);
+  },80);
+
+  document.getElementById('st-ok').textContent=score;
+  document.getElementById('st-ko').textContent=15-score;
+  document.getElementById('st-time').textContent=timeStr;
+
+  let lvClass,lvText,title,sub;
+  if(pct<40){lvClass='lv-1';lvText='Principiante';title='Buon inizio!';sub='L\'AI generativa è un mondo vasto. Esplora i concetti base e vedrai grandi progressi.'}
+  else if(pct<60){lvClass='lv-2';lvText='Intermedio';title='Buona base di partenza!';sub='Conosci i fondamentali. Con qualche approfondimento raggiungerai il livello avanzato.'}
+  else if(pct<80){lvClass='lv-3';lvText='Avanzato';title='Ottima preparazione!';sub='Solida conoscenza dell\'AI generativa. Sei pronto per applicarla in contesti professionali.'}
+  else{lvClass='lv-4';lvText='Esperto';title='Risultato eccellente!';sub='Comprensione approfondita dell\'AI generativa. Sei tra i più preparati sull\'argomento.'}
+
+  document.getElementById('lv-tag').textContent=lvText;
+  document.getElementById('lv-tag').className=`lv-tag ${lvClass}`;
+  document.getElementById('res-title').textContent=title;
+  document.getElementById('res-sub').textContent=sub;
+
+  buildReview();
+  prepareEmail(timeStr,pct,lvText);
+}
+
+// ─── REVISIONE ──────────────────────────────────────────────────────────────
+function buildReview(){
+  const c=document.getElementById('rev-content');
+  c.innerHTML='';
+  answers.forEach((a,i)=>{
+    const q=QS[a.qi];
+    const d=document.createElement('div');
+    d.className='rev-item';
+    d.innerHTML=`
+      <div class="rev-q">${i+1}. ${q.q}</div>
+      <div class="rev-a">
+        <span style="color:${a.isOk?'var(--green)':'var(--red)'};font-weight:700;flex-shrink:0">${a.isOk?'✓':'✗'}</span>
+        <span style="color:${a.isOk?'#065f46':'#7f1d1d'}">${q.opts[a.sel]}</span>
+      </div>
+      ${!a.isOk?`<div class="rev-hint">Risposta corretta: ${q.opts[a.ok]}</div>`:''}
+    `;
+    c.appendChild(d);
+  });
+}
+
+function toggleReview(){
+  const s=document.getElementById('review-section');
+  s.style.display=s.style.display==='none'?'block':'none';
+  if(s.style.display==='block')s.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ─── EMAIL via MAILTO ───────────────────────────────────────────────────────
+function prepareEmail(timeStr,pct,level){
+  const name=document.getElementById('inp-name').value.trim()||'Anonimo';
+  const dept=document.getElementById('inp-dept').value.trim();
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+now.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+
+  mailSubject=`[Quiz AI Generativa] ${name} – ${score}/15 (${pct}%)`;
+
+  let body=`RISULTATI QUIZ AI GENERATIVA – DELOS POWER\n`;
+  body+=`${'='.repeat(46)}\n\n`;
+  body+=`Data:          ${dateStr}\n`;
+  body+=`Partecipante:  ${name}${dept?' – '+dept:''}\n`;
+  body+=`Punteggio:     ${score}/15 (${pct}%)\n`;
+  body+=`Tempo:         ${timeStr}\n`;
+  body+=`Livello:       ${level}\n\n`;
+  body+=`DETTAGLIO RISPOSTE:\n${'─'.repeat(40)}\n`;
+  answers.forEach((a,i)=>{
+    const q=QS[a.qi];
+    body+=`\n${i+1}. ${q.q}\n`;
+    body+=`   ${a.isOk?'✓':'✗'} ${q.opts[a.sel]}\n`;
+    if(!a.isOk)body+=`   → Corretta: ${q.opts[a.ok]}\n`;
+  });
+  body+=`\n${'='.repeat(46)}\n`;
+  body+=`Generato da: Quiz AI Generativa – Delos Power`;
+
+  mailBody=body;
+
+  // Auto-trigger mailto
+  const mailto=`mailto:roberto.bello@delospower.com?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(body)}`;
+
+  // Mostra nota
+  const note=document.getElementById('email-note');
+  note.style.display='block';
+  note.className='email-note info';
+  note.innerHTML='&#9993; Apertura client di posta in corso con i risultati precompilati...<br><small>Clicca su <strong>Invia</strong> nella finestra email che si aprirà.</small>';
+
+  // Pulsante manuale di fallback
+  document.getElementById('btn-email').style.display='inline-flex';
+  document.getElementById('btn-email').setAttribute('data-href',mailto);
+
+  setTimeout(()=>{
+    try{
+      window.location.href=mailto;
+      note.className='email-note ok';
+      note.innerHTML='&#10003; Client di posta aperto. Clicca <strong>Invia</strong> per inviare i risultati a roberto.bello@delospower.com';
+    }catch(e){
+      note.innerHTML='&#9993; Usa il pulsante <strong>Invia risultati</strong> per aprire il client di posta.';
+    }
+  },600);
+}
+
+function sendEmail(){
+  const href=document.getElementById('btn-email').getAttribute('data-href');
+  if(href)window.location.href=href;
+}
+
+// ─── UTILS ──────────────────────────────────────────────────────────────────
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function restart(){
+  document.getElementById('review-section').style.display='none';
+  document.getElementById('email-note').style.display='none';
+  document.getElementById('btn-email').style.display='none';
+  show('s-welcome');
+}
+</script>
+</body>
+</html>
